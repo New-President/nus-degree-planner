@@ -11,7 +11,6 @@
       "6 units",
       "8 units",
       "80 units",
-      "AY2021",
       "BT1101",
       "CP3107",
       "CP3110",
@@ -59,8 +58,6 @@
   },
   "https://www.comp.nus.edu.sg/programmes/ug/focus/": {
     "tokens": [
-      "AY2021",
-      "AY2026",
       "CS2102",
       "CS2103",
       "CS2104",
@@ -202,7 +199,6 @@
       "6 units",
       "8 units",
       "80 units",
-      "AY2021",
       "BT1101",
       "CP3107",
       "CP3110",
@@ -270,7 +266,6 @@
       "6 units",
       "8 units",
       "80 units",
-      "AY2021",
       "BT1101",
       "CP3107",
       "CP3110",
@@ -335,7 +330,6 @@
       "4 units",
       "6 units",
       "8 units",
-      "AY2021",
       "BT1101",
       "BT2101",
       "BT2102",
@@ -413,7 +407,6 @@
       "4 units",
       "6 units",
       "8 units",
-      "AY2021",
       "BT1101",
       "BT2102",
       "BT3017",
@@ -493,7 +486,6 @@
       "6 units",
       "8 units",
       "84 units",
-      "AY2021",
       "BT1101",
       "CP3107",
       "CP3110",
@@ -602,10 +594,6 @@
       "20 units",
       "4 units",
       "8 units",
-      "AY2015",
-      "AY2017",
-      "AY2020",
-      "AY2021",
       "CM1191",
       "CM1417",
       "CM1417X",
@@ -728,8 +716,6 @@
       "ACC1710XC",
       "ACC1710XD",
       "ACC1710XE",
-      "AY2016",
-      "AY2017",
       "BSE3701",
       "BSN4811",
       "BSN4811A",
@@ -982,8 +968,6 @@
       "44 units",
       "60 units",
       "8 units",
-      "AY2015",
-      "AY2019",
       "CFG2101",
       "GEI1001",
       "GES1041",
@@ -1021,9 +1005,6 @@
       "40 units",
       "72 units",
       "8 units",
-      "AY2022",
-      "AY2024",
-      "AY2025",
       "CFG2101",
       "EC1101E",
       "EC2101",
@@ -1115,7 +1096,6 @@
       "44 units",
       "5 units",
       "8 units",
-      "AY2022",
       "FAS1101",
       "FAS3551",
       "PE2101P",
@@ -1347,8 +1327,6 @@
       "8 units",
       "80 units",
       "84 units",
-      "AY2020",
-      "AY2021",
       "PL2131",
       "PL3254",
       "SC2101",
@@ -1459,11 +1437,6 @@
       "4 units",
       "60 units",
       "8 units",
-      "AY2019",
-      "AY2020",
-      "AY2021",
-      "AY2024",
-      "AY2025",
       "CDE2501",
       "CS1010E",
       "DTK1234",
@@ -1502,9 +1475,6 @@
       "12 units",
       "20 units",
       "8 units",
-      "AY2019",
-      "AY2021",
-      "AY2025",
       "BN4203",
       "BN4207",
       "BN4601",
@@ -1534,8 +1504,6 @@
     "tokens": [
       "20 units",
       "8 units",
-      "AY2021",
-      "AY2025",
       "CG4002",
       "CP4106",
       "CS3237",
@@ -1558,7 +1526,6 @@
     "tokens": [
       "12 units",
       "20 units",
-      "AY2025",
       "CG3207",
       "EE3408C",
       "EE3431C",
@@ -1580,16 +1547,7 @@
     "checked": "2026-11-21"
   },
   "https://cde.nus.edu.sg/esp/": {
-    "tokens": [
-      "AY2018",
-      "AY2019",
-      "AY2020",
-      "AY2021",
-      "AY2022",
-      "AY2023",
-      "AY2024",
-      "AY2025"
-    ],
+    "tokens": [],
     "checked": "2026-12-07"
   },
   "https://cde.nus.edu.sg/escholars/wp-content/uploads/sites/13/2025/07/AY2025-CHE-schedule-e-scholars.pdf": {
@@ -1614,7 +1572,6 @@
       "60 units",
       "8 units",
       "80 units",
-      "AY2025",
       "CDE2501",
       "CE2407A",
       "CS1010E",
@@ -1638,12 +1595,6 @@
   },
   "https://bba.nus.edu.sg/academic-programmes/bba-programme/curriculum-ay2023-2024-for-students-who-switched-ay2024-2025/": {
     "tokens": [
-      "AY2021",
-      "AY2022",
-      "AY2023",
-      "AY2024",
-      "AY2025",
-      "AY2026",
       "FSP4003"
     ],
     "checked": "2026-12-07"
@@ -1748,12 +1699,6 @@
       "ACC2709",
       "ACC3702",
       "ACC3703",
-      "AY2021",
-      "AY2022",
-      "AY2023",
-      "AY2024",
-      "AY2025",
-      "AY2026",
       "BSE3701",
       "BSE3702",
       "BSE3703",
@@ -1821,7 +1766,6 @@
       "40 units",
       "48 units",
       "8 units",
-      "AY2021",
       "CG2271",
       "CS1010",
       "CS1010J",
@@ -1859,9 +1803,6 @@
       "4 units",
       "40 units",
       "8 units",
-      "AY2017",
-      "AY2021",
-      "AY2023",
       "BT1101",
       "BT2101",
       "BT2102",
@@ -1898,8 +1839,6 @@
       "40 units",
       "48 units",
       "8 units",
-      "AY2021",
-      "AY2027",
       "CG2271",
       "CS1010",
       "CS1010S",
@@ -1947,8 +1886,6 @@
   },
   "https://fass.nus.edu.sg/socanth/": {
     "tokens": [
-      "AY2025",
-      "AY2027",
       "GESS1020"
     ],
     "checked": "2026-12-07"
@@ -2047,9 +1984,7 @@
     "checked": "2026-11-21"
   },
   "https://www.physics.nus.edu.sg/": {
-    "tokens": [
-      "AY2026"
-    ],
+    "tokens": [],
     "checked": "2026-12-07"
   },
   "https://www.fst.nus.edu.sg/": {
@@ -2069,10 +2004,7 @@
       "16 units",
       "40 units",
       "48 units",
-      "8 units",
-      "AY2019",
-      "AY2023",
-      "AY2024"
+      "8 units"
     ],
     "checked": "2026-12-07"
   },
@@ -2113,7 +2045,6 @@
       "20 units",
       "24 units",
       "8 units",
-      "AY2021",
       "CS1010",
       "CS1231",
       "CS2040",
@@ -2142,7 +2073,6 @@
     "tokens": [
       "12 units",
       "4 units",
-      "AY2021",
       "CS1010",
       "CS1010E",
       "CS1010FC",
@@ -2179,8 +2109,6 @@
       "20 units",
       "4 units",
       "8 units",
-      "AY2017",
-      "AY2021",
       "BT1101",
       "BT2101",
       "BT2102",
@@ -2206,7 +2134,6 @@
       "20 units",
       "24 units",
       "4 units",
-      "AY2021",
       "CG2271",
       "CS1010",
       "CS1010A",
@@ -2282,10 +2209,6 @@
   "https://www.nus.edu.sg/nusbulletin/ay202425/programmes/residential-college-programmes/university-town-college-programme": {
     "tokens": [
       "4 units",
-      "AY2018",
-      "AY2019",
-      "AY2021",
-      "AY2024",
       "ES1531",
       "ES2531",
       "FAS1101",
@@ -2295,10 +2218,7 @@
     "checked": "2026-12-07"
   },
   "https://www.nus.edu.sg/nusbulletin/ay202526/programmes/residential-college-programmes/ridge-view-residential-college-programme/": {
-    "tokens": [
-      "AY2021",
-      "AY2025"
-    ],
+    "tokens": [],
     "checked": "2026-12-07"
   },
   "https://nuscollege.nus.edu.sg/wp-content/uploads/2026/07/NUSC-curriculum-requirements_AY2022-AY2024_v3_20260727.pdf": {
@@ -2308,8 +2228,7 @@
   "https://www.nus.edu.sg/nusbulletin/ay202526/programmes/double-degree-programmes/": {
     "tokens": [
       "180 units",
-      "200 units",
-      "AY2025"
+      "200 units"
     ],
     "checked": "2026-12-07"
   }

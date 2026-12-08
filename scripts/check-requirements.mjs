@@ -24,11 +24,16 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const progFile = path.join(root, "programmes.js");
-const hashFile = path.join(root, "scripts", "source-hashes.json");
+const baseIdx = process.argv.indexOf("--baseline");
+const hashFile = baseIdx > 0 && process.argv[baseIdx + 1] ? path.resolve(process.argv[baseIdx + 1]) : path.join(root, "scripts", "source-hashes.json");
 const update = process.argv.includes("--update");
 const reportIdx = process.argv.indexOf("--report");
 const reportFile = reportIdx > 0 ? process.argv[reportIdx + 1] : null;
 const knownFile = path.join(root, "scripts", "known-missing-codes.json");
+const CODE_RE = /\b[A-Z]{2,4}\d{4}[A-Z]{0,2}\b/g;
+const EXACT_CODE_RE = /^[A-Z]{2,4}\d{4}[A-Z]{0,2}$/;
+const isAcademicYear = (t) => /^AY\d{4}[A-Z]{0,2}$/.test(t);
+const BOT_CHALLENGE_RE = /_Incapsula_Resource|Incapsula incident ID|cf-browser-verification|\/cdn-cgi\/challenge-platform/i;
 
 /* ---------- load programmes.js ---------- */
 const src = fs.readFileSync(progFile, "utf8");
@@ -37,11 +42,43 @@ vm.createContext(sandbox);
 vm.runInContext(src, sandbox, { filename: "programmes.js" });
 const P = sandbox.window.PROGRAMMES;
 
-/* every {label, url} object, with where it was found */
+const collectOwnerCodes = (obj, out = new Set(), seen = new Set()) => {
+  if (!obj || typeof obj !== "object" || seen.has(obj)) return out;
+  seen.add(obj);
+  if (Array.isArray(obj)) {
+    for (const item of obj) {
+      if (typeof item === "string" && EXACT_CODE_RE.test(item) && !isAcademicYear(item)) out.add(item);
+      else collectOwnerCodes(item, out, seen);
+    }
+    return out;
+  }
+  for (const [k, v] of Object.entries(obj)) {
+    if (k === "sources" || k === "source" || k === "specs") continue;
+    collectOwnerCodes(v, out, seen);
+  }
+  return out;
+};
+
+/* every {label, url} object, with where it was found, plus exact codes referenced by each programme/spec */
 const sources = new Map();
+const urlCodes = new Map();
 (function walk(node, where, seen = new Set()) {
   if (!node || typeof node !== "object" || seen.has(node)) return;
   seen.add(node);
+  const ownerUrls = [];
+  if (Array.isArray(node.sources)) {
+    for (const s of node.sources) if (s && typeof s.url === "string" && /^https?:/.test(s.url)) ownerUrls.push(s.url);
+  } else if (node.source && typeof node.source.url === "string" && /^https?:/.test(node.source.url)) {
+    ownerUrls.push(node.source.url);
+  }
+  if (ownerUrls.length) {
+    const own = collectOwnerCodes(node);
+    for (const u of ownerUrls) {
+      let set = urlCodes.get(u);
+      if (!set) { set = new Set(); urlCodes.set(u, set); }
+      for (const c of own) set.add(c);
+    }
+  }
   if (typeof node.url === "string" && /^https?:/.test(node.url)) {
     const list = sources.get(node.url) || [];
     list.push(`${where}${node.label ? ` (${node.label})` : ""}`);
@@ -66,7 +103,9 @@ async function fingerprint(url) {
   const type = res.headers.get("content-type") || "";
   const buf = Buffer.from(await res.arrayBuffer());
   if (!/html/i.test(type)) return { hash: sha(buf) };   /* PDFs: bytes are stable, so hash them */
-  const text = buf.toString("utf8")
+  const html = buf.toString("utf8");
+  if (BOT_CHALLENGE_RE.test(html)) throw new Error("blocked by bot challenge");
+  const text = html
     .replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<[^>]+>/g, " ")
@@ -75,7 +114,7 @@ async function fingerprint(url) {
   /* HTML pages carry rotating content (news, dates), so a whole-page hash changes every load.
      Track what the requirements depend on instead: course codes and unit counts. */
   const tokens = new Set([
-    ...(text.match(/\b[A-Z]{2,4}\d{4}[A-Z]{0,2}\b/g) || []),
+    ...(text.match(CODE_RE) || []).filter((t) => !isAcademicYear(t)),
     ...[...text.matchAll(/\b(\d{1,3})\s*(?:units|MCs?|credits)\b/gi)].map((m) => `${m[1]} units`),
   ]);
   return { tokens: [...tokens].sort() };
@@ -100,6 +139,11 @@ const next = {};
 for (const r of results) {
   const old = baseline && baseline[r.url];
   if (r.error) { failed.push(r); if (old) next[r.url] = old; continue; }
+  if (old && old.tokens && old.tokens.length && r.fp.tokens && !r.fp.tokens.length) {
+    failed.push({ url: r.url, error: "no course codes or unit counts found (blocked or page moved?); baseline kept" });
+    next[r.url] = old;
+    continue;
+  }
   /* keep the stored entry when nothing changed, so the baseline file only changes when a page does */
   next[r.url] = old && same(old, r.fp) ? old : { ...r.fp, checked: new Date().toISOString().slice(0, 10) };
   if (r.fp.tokens && !r.fp.tokens.length) untracked.push(r.url);   /* e.g. page is rendered by JavaScript */
@@ -108,14 +152,16 @@ for (const r of results) {
 }
 
 /* ---------- 2. course codes against live NUSMods ---------- */
-const codes = [...new Set([...src.matchAll(/"([A-Z]{2,4}\d{4}[A-Z]{0,2})"/g)].map((m) => m[1]))];
+const codes = [...new Set([...src.matchAll(/"([A-Z]{2,4}\d{4}[A-Z]{0,2})"/g)].map((m) => m[1]))].filter((c) => !isAcademicYear(c));
+const progCodes = new Set(codes);
+const live = new Set();
 let missing = [], listAY = null;
 {
   const y = new Date().getFullYear();
   const start = new Date().getMonth() >= 6 ? y : y - 1;
   /* a module list only holds courses offered that year, so a code must be absent from the last
      few years' lists before it is reported as retired or renamed */
-  const live = new Set(), years = [];
+  const years = [];
   for (let s = start; s >= start - 2; s--) {
     const ay = `${s}-${s + 1}`;
     try {
@@ -134,11 +180,33 @@ const newMissing = missing.filter((c) => !known.includes(c));
 const out = [];
 const line = (s = "") => out.push(s);
 const usedBy = (u) => `${sources.get(u).slice(0, 3).join(", ")}${sources.get(u).length > 3 ? ", …" : ""}`;
+const formatDiffTokens = (tokens, kind, url) => {
+  if (!tokens.length) return "none";
+  const here = urlCodes.get(url);
+  return tokens.map((t) => {
+    if (!EXACT_CODE_RE.test(t)) return t;
+    const tags = [];
+    if (listAY) tags.push(live.has(t) ? (kind === "removed" ? "still in NUSMods" : "in NUSMods") : "not in NUSMods");
+    if (here && here.has(t)) tags.push(kind === "removed" ? "used here" : "already used here");
+    else if (progCodes.has(t)) tags.push("elsewhere in programmes.js");
+    else tags.push("not in programmes.js");
+    return `${t} (${tags.join(", ")})`;
+  }).join(", ");
+};
 if (!baseline) line("No baseline yet (scripts/source-hashes.json). Run with --update to create one.\n");
 if (changed.length) {
   line(`CHANGED since last baseline (${changed.length}): re-read each page and update programmes.js`);
-  changed.forEach((c) => line(`  - ${c.url}\n      last seen ${c.since}; used by ${usedBy(c.url)}${
-      c.d ? `\n      added: ${c.d.added.join(", ") || "none"}\n      removed: ${c.d.removed.join(", ") || "none"}` : "\n      (PDF contents changed)"}`));
+  changed.forEach((c) => {
+    if (!c.d) {
+      line(`  - ${c.url}\n      last seen ${c.since}; used by ${usedBy(c.url)}\n      (PDF contents changed)`);
+      return;
+    }
+    const removedCodes = c.d.removed.filter((t) => EXACT_CODE_RE.test(t));
+    const rewordHint = removedCodes.length && listAY && removedCodes.every((t) => live.has(t))
+      ? "\n      note: all removed course codes are still offered on NUSMods (page may have been reworded; verify before editing programmes.js)"
+      : "";
+    line(`  - ${c.url}\n      last seen ${c.since}; used by ${usedBy(c.url)}\n      added: ${formatDiffTokens(c.d.added, "added", c.url)}\n      removed: ${formatDiffTokens(c.d.removed, "removed", c.url)}${rewordHint}`);
+  });
   line();
 }
 if (added.length) { line(`NEW sources (${added.length}), not in baseline:`); added.forEach((a) => line(`  - ${a.url}`)); line(); }
