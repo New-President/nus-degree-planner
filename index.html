@@ -1158,7 +1158,7 @@ function editDialog(id, isNew){
     ${(()=>{ const d=NM.detail[c.code]; if(!d) return ""; const w=issues(c,f.t);
       const sn={1:"Sem 1",2:"Sem 2",3:"Special Term I",4:"Special Term II"};
       return `<div class="nm-info">${w.length?`<div class="nm-warn">⚠ ${esc(w.join(". "))}</div>`:""}
-        <div><b>Offered (AY${esc(NM.ay)}):</b> ${d.sems.length?d.sems.map(x=>sn[x]||x).join(", "):"Not offered this year"}</div>
+        <div><b>Offered (AY${esc(d.ay||NM.ay)}):</b> ${d.sems.length?d.sems.map(x=>sn[x]||x).join(", "):"Not offered this year"}</div>
         ${d.pre?`<div><b>Prerequisites:</b> ${esc(d.pre)}</div>`:""}
         ${d.pc?`<div><b>Preclusions:</b> ${esc(d.pc)}</div>`:""}</div>`; })()}
     <div class="row2"><label>Code<input id="e-code" value="${esc(c.code)}"></label><label>Units<input id="e-units" type="number" min="0" max="40" step="1" value="${esc(c.units)}"></label></div>
@@ -1337,28 +1337,38 @@ function lsGet(k){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):
 function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(_){} }
 const DAY=864e5;
 async function loadList(){
-  let ay=currentAY();
+  const ay0=currentAY();
   const cached=lsGet("nm-list");
-  if(cached && cached.ay && Date.now()-cached.t<7*DAY){ applyList(cached.ay,cached.list); return; }
-  for(let i=0;i<2;i++){
-    try{
-      const r=await fetch(NM_BASE+ay+"/moduleList.json");
-      if(r.ok){ const raw=await r.json(); const list=raw.map(m=>[m.moduleCode,m.title,(m.semesters||[]).join("")]); lsSet("nm-list",{ay,t:Date.now(),list}); applyList(ay,list); return; }
-    }catch(_){}
-    ay=prevAY(ay);
+  if(cached && cached.v===2 && cached.ay && Date.now()-cached.t<7*DAY){ applyList(cached.ay,cached.list); return; }
+  const ays=[ay0, prevAY(ay0), prevAY(prevAY(ay0))];
+  const res=await Promise.all(ays.map(ay=>fetch(NM_BASE+ay+"/moduleList.json").then(r=>r.ok?r.json():null).catch(()=>null)));
+  const first=res.findIndex(Boolean);
+  if(first>=0){
+    const primaryAy=ays[first], by=new Map();
+    for(let i=first;i<res.length;i++){
+      const raw=res[i]; if(!raw) continue;
+      raw.forEach(m=>{ if(!by.has(m.moduleCode)) by.set(m.moduleCode, i===first ? [m.moduleCode,m.title,(m.semesters||[]).join("")] : [m.moduleCode,m.title,(m.semesters||[]).join(""),ays[i]]); });
+    }
+    const list=[...by.values()].sort((a,b)=>a[0].localeCompare(b[0]));
+    lsSet("nm-list",{v:2,ay:primaryAy,t:Date.now(),list});
+    applyList(primaryAy,list);
+    return;
   }
-  if(cached){ applyList(cached.ay,cached.list); return; }
+  if(cached && cached.ay && cached.list){ applyList(cached.ay,cached.list); return; }
   NM.status="offline"; setNMStatus();
 }
 function applyList(ay,list){
-  NM.ay=ay; NM.list=list; NM.status="ok";
-  list.forEach(m=>{ NM.byCode[m[0]]={title:m[1],sems:m[2]}; });
+  NM.ay=ay; NM.list=list; NM.byCode={}; NM.status="ok";
+  list.forEach(m=>{ NM.byCode[m[0]]={title:m[1],sems:m[2],ay:m[3]||ay}; });
   /* cached module details (units, prerequisites) expire after 3 days, like the list does after 7 */
   const dt=lsGet("nm-detail-t-"+ay), d=lsGet("nm-detail-"+ay);
   if(d && dt && Date.now()-dt<3*DAY) NM.detail=d;
   else { try{ localStorage.removeItem("nm-detail-t-"+ay); localStorage.removeItem("nm-detail-"+ay); }catch(_){} }
   const dl=$("#catalog");
-  dl.innerHTML = Object.keys(PH).map(k=>`<option value="${k}">${esc(PH[k].title)}</option>`).join("") + list.map(m=>`<option value="${m[0]}">${esc(m[1])}</option>`).join("");
+  const catExtra = Object.entries(CATMAP).filter(([k])=>!NM.byCode[k]).map(([k,v])=>`<option value="${k}">${esc(v.title)}</option>`).join("");
+  dl.innerHTML = Object.keys(PH).map(k=>`<option value="${k}">${esc(PH[k].title)}</option>`).join("")
+    + list.map(m=>`<option value="${m[0]}">${esc(m[1])}</option>`).join("")
+    + catExtra;
   setNMStatus(); render(); prefetchPlan();
 }
 function setNMStatus(){
@@ -1376,10 +1386,11 @@ function ensureDetail(code){
   if(!NM.ay || !NM.byCode[code]) return Promise.resolve(null);
   if(NM.detail[code]) return Promise.resolve(NM.detail[code]);
   if(NM.pending[code]) return NM.pending[code];
-  return NM.pending[code] = fetch(NM_BASE+NM.ay+"/modules/"+encodeURIComponent(code)+".json")
+  const srcAy=NM.byCode[code].ay||NM.ay;
+  return NM.pending[code] = fetch(NM_BASE+srcAy+"/modules/"+encodeURIComponent(code)+".json")
     .then(r=>r.ok?r.json():null).then(m=>{
       if(!m) return null;
-      NM.detail[code]=trimDetail(m);
+      NM.detail[code]=Object.assign(trimDetail(m),{ay:srcAy});
       clearTimeout(saveDetailTimer); saveDetailTimer=setTimeout(()=>{ lsSet("nm-detail-"+NM.ay,NM.detail); if(!lsGet("nm-detail-t-"+NM.ay)) lsSet("nm-detail-t-"+NM.ay,Date.now()); },800);
       return NM.detail[code];
     }).catch(()=>null).finally(()=>{ delete NM.pending[code]; });
@@ -1418,7 +1429,7 @@ function issues(c, termId){
   (state.exemptMods||[]).forEach(x=>{ before.push(x.code); (ALIAS[x.code]||[]).forEach(a=>before.push(a)); });
   if(d.tree && !c.done && !evalTree(d.tree,before)) out.push("Prerequisites not met by earlier terms");
   const t=TERMS[idx], want=t.st?[3,4]:[t.label.endsWith("1")?1:2];
-  if(d.sems.length && !want.some(s=>d.sems.includes(s)) && !c.done) out.push(`Not offered in ${t.st?"Special Term":t.label} (AY${NM.ay})`);
+  if(d.sems.length && !want.some(s=>d.sems.includes(s)) && !c.done) out.push(`Not offered in ${t.st?"Special Term":t.label} (AY${d.ay||NM.ay})`);
   return out;
 }
 
@@ -1453,7 +1464,7 @@ function initTheme(){
   const firstVisit = !state;
   if(!state) state=withStarter("cs");
   fillPickers();
-  const dl=$("#catalog"); dl.innerHTML = CAT.map(c=>`<option value="${c[0]}">${esc(c[1])}</option>`).join("") + Object.keys(PH).map(k=>`<option value="${k}">${esc(PH[k].title)}</option>`).join("");
+  const dl=$("#catalog"); dl.innerHTML = Object.entries(CATMAP).map(([k,v])=>`<option value="${k}">${esc(v.title)}</option>`).join("") + Object.keys(PH).map(k=>`<option value="${k}">${esc(PH[k].title)}</option>`).join("");
   render();
   if(firstVisit) welcome();
   loadList();
